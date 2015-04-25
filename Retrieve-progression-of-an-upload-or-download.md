@@ -27,8 +27,8 @@ class ProgressionFileStream : FileStream
 
     private readonly ProgressionHandler _progressionHandler;
 
-    public ProgressionFileStream(string filename, ProgressionHandler progressionHandler)
-        : base(filename, FileMode.Open)
+    public ProgressionFileStream(string filepath, ProgressionHandler progressionHandler)
+        : base(filepath, FileMode.Open)
     {
         this._progressionHandler = progressionHandler;
     }
