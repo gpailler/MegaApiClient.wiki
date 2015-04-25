@@ -6,11 +6,11 @@ public void Upload()
 {
     var client = new MegaApiClient();
     client.Login("login", "password");
-    string filename = "filetoupload";
-    using (var stream = new ProgressionFileStream(filename, this.PrintProgression))
+    string filepath = "filetoupload";
+    using (var stream = new ProgressionFileStream(filepath, this.PrintProgression))
     {
         var parent = client.GetNodes().FirstOrDefault(x => x.Type == NodeType.Root);
-        client.Upload(stream, Path.GetFileName(filename), parent);
+        client.Upload(stream, Path.GetFileName(filepath), parent);
     }
 }
 
