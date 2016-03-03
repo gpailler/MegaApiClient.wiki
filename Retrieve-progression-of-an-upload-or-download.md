@@ -1,16 +1,26 @@
-You can retrieve progression of an upload or a download by implementing your own stream.
-Here is an example:
+You can retrieve progression of an upload or a download by implementing your own stream or by using Async methods on .Net 4.5 library version.
+
+Here is an example with a custom progression stream:
 
 ```csharp
-public void Upload()
+public void UploadWithProgression()
 {
-    var client = new MegaApiClient();
-    client.Login("login", "password");
     string filepath = "filetoupload";
-    using (var stream = new ProgressionFileStream(filepath, this.PrintProgression))
+    using (var stream = new ProgressionStream(new FileStream(filepath), this.PrintProgression))
     {
         var parent = client.GetNodes().FirstOrDefault(x => x.Type == NodeType.Root);
         client.Upload(stream, Path.GetFileName(filepath), parent);
+    }
+}
+
+public void DownloadWithProgression()
+{
+    using (var fileStream = new FileStream(filePath, FileMode.Create))
+    {
+        using (var downloadStream = new ProgressionStream(client.Download(node), this.PrintProgression))
+        {
+            downloadStream .CopyTo(fileStream);
+        }
     }
 }
 
@@ -21,26 +31,89 @@ private void PrintProgression(double progression)
 ```
 
 ```csharp
-class ProgressionFileStream : FileStream
+public class ProgressionStream : Stream
 {
     public delegate void ProgressionHandler(double progression);
 
-    private readonly ProgressionHandler _progressionHandler;
+    private Stream _sourceStream;
+    private ProgressionHandler _progressionHandler;
 
-    public ProgressionFileStream(string filepath, ProgressionHandler progressionHandler)
-        : base(filepath, FileMode.Open)
+    public ProgressionStream(Stream sourceStream, ProgressionHandler progressionHandler)
     {
+        this._sourceStream = sourceStream;
         this._progressionHandler = progressionHandler;
     }
 
-    // Overwrite similar Write method if you want progression for download
     public override int Read(byte[] array, int offset, int count)
     {
-        // This method is called for each 16 bytes block to encrypt so you
-        // probably need to customize the code to send less progression events
         this._progressionHandler(this.Position / (double)this.Length * 100);
 
-        return base.Read(array, offset, count);
+        return this._sourceStream.Read(array, offset, count);
+    }
+
+    public override bool CanRead
+    {
+        get
+        {
+            return this._sourceStream.CanRead;
+        }
+    }
+
+    public override bool CanSeek
+    {
+        get
+        {
+            return this._sourceStream.CanSeek;
+        }
+    }
+
+    public override bool CanWrite
+    {
+        get
+        {
+            return this._sourceStream.CanWrite;
+        }
+    }
+
+    public override long Length
+    {
+        get
+        {
+            return this._sourceStream.Length;
+        }
+    }
+
+    public override long Position
+    {
+        get
+        {
+            return this._sourceStream.Position;
+        }
+
+        set
+        {
+            this._sourceStream.Position = value;
+        }
+    }
+
+    public override void Flush()
+    {
+        this._sourceStream.Flush();
+    }
+
+    public override long Seek(long offset, SeekOrigin origin)
+    {
+        return this._sourceStream.Seek(offset, origin);
+    }
+
+    public override void SetLength(long value)
+    {
+        this._sourceStream.SetLength(value);
+    }
+
+    public override void Write(byte[] buffer, int offset, int count)
+    {
+        this._sourceStream.Write(buffer, offset, count);
     }
 }
 ```
