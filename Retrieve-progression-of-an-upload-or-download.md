@@ -19,7 +19,7 @@ public void DownloadWithProgression()
     {
         using (var downloadStream = new ProgressionStream(client.Download(node), this.PrintProgression))
         {
-            downloadStream .CopyTo(fileStream);
+            downloadStream.CopyTo(fileStream);
         }
     }
 }
